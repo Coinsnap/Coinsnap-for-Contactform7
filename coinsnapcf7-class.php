@@ -1341,7 +1341,17 @@ class CoinsnapCf7 {
         }
 
         // Missing: remove stale webhooks with exactly this form's URL (their secret is unknown), then report missing.
-        foreach ($whClient->getWebhooks( $storeId ) as $webhook) {
+        try {
+            $webhooks = $whClient->getWebhooks( $storeId );
+        }
+        catch (\Coinsnap\Exception\RequestException $e) {
+            // Coinsnap answers the list of a store without webhooks with 400 "No webhooks found.", not with an empty list.
+            if ($this->get_payment_provider() !== 'coinsnap' || (int) $e->getCode() !== 400) {
+                throw $e;
+            }
+            $webhooks = [];
+        }
+        foreach ($webhooks as $webhook) {
             $data = $webhook->getData();
             if (rtrim((string) ($data['url'] ?? ''), '/') === rtrim($ourUrl, '/')) {
                 $whClient->deleteWebhook( $storeId, (string) $data['id'] );
