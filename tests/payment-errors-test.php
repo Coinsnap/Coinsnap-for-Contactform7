@@ -257,6 +257,8 @@ $check($GLOBALS['t_redirect'] === 'https://pay.test/i', 'after mail, valid amoun
 $log = (string) file_get_contents($GLOBALS['t_log']);
 $check(strpos($log, 'payment reason=invoice create failed (400)') !== false, 'log: invoice failure is logged as a payment error with the status');
 $check(strpos($log, 'webhook reason=invoice create failed') === false, 'log: not labelled as a webhook');
+$check(strpos($log, 'payment reason=invoice create failed (401): Unauthorized') !== false, 'log: the API\'s reason is logged with the status (401)');
+$check(strpos($log, 'invoice create failed (400): Amount is below the on-chain dust threshold. Enable Lightning on this store') !== false, 'log: the reason is plain text');
 @unlink($GLOBALS['t_log']);
 
 $GLOBALS['t_done'] = true;
