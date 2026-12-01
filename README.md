@@ -35,7 +35,7 @@ Coinsnap is **Bitcoin payment software for merchants** and a brand of **Onlinesh
 
 ## Current public release
 
-The current WordPress.org release is **1.5.3**.
+The current WordPress.org release is **1.5.4**.
 
 WordPress.org currently lists:
 
@@ -43,8 +43,6 @@ WordPress.org currently lists:
 - PHP **7.4 or newer**
 - Tested up to **WordPress 7.0.7**
 - Contact Form 7 compatibility tested up to **6.1.6**
-
-> **Developer note:** the current GitHub `main` branch still identifies the plugin as version **1.5.2**, tested with WordPress 6.9 and Contact Form 7 6.1.5. The repository code metadata and public WordPress.org release should be synchronized separately.
 
 ## Typical use cases
 
@@ -216,6 +214,23 @@ Depending on the merchant setup and supported partner integrations, Bitcoin paym
 Coinsnap charges a 1% transaction fee.
 
 ## Changelog
+
+### 1.5.4 — 2026-12-01
+- A form entry is now marked as paid only after Coinsnap or BTCPay Server confirms the invoice the plugin created for that entry, with the expected amount and currency, and only once.
+- Webhooks are accepted only with a valid, time-limited signature.
+- The amount of a hidden, read-only or select amount field is now taken from the form itself and can no longer be changed in the browser. Number fields accept only amounts within their minimum and maximum.
+- BTCPay Server setup wizard: the connection can be completed only by the administrator who started it, only the four permissions the plugin needs are requested, and only an API key limited to one store is accepted. A pasted BTCPay API key is checked before it is saved.
+- API keys are no longer displayed in the form settings. Leave the field empty to keep the saved key.
+- The connection check and the setup wizard are available only to users who can edit the form.
+- Admin notices are stored in a safer format.
+- Fixed: on a new Coinsnap store without webhooks the form's webhook was never connected ("API connection error"), so paid entries stayed pending.
+- Fixed: payment records are no longer deleted when the plugin is deactivated. They are removed only when the plugin is deleted.
+- Fixed: BTCPay Server payments failed on PHP 7.4.
+- When a payment cannot be started, the form now shows an error message instead of an empty page. If Coinsnap refuses the amount, its reason is shown.
+- The WordPress admin now shows why the payment server refused a webhook, and the reason for a refused invoice is written to the log.
+- Coinsnap payments no longer depend on the CoinGecko exchange rate service.
+- Invoices now carry the entry ID, the form, the page and the submitted form fields, so a payment can be matched to its entry in Coinsnap or BTCPay Server. Uploaded files, hidden fields and card-like values are never sent.
+- After updating: if you connected BTCPay Server with the setup wizard, check the BTCPay store ID in each form's Coinsnap settings. Payments started before the update are accepted for 24 hours.
 
 ### 1.5.3 — 2026-05-23
 - Compatibility with WordPress 7.0 tested.
