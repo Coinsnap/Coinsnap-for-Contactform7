@@ -10,6 +10,7 @@ class CoinsnapCf7 {
     private static $_instance = null;
     protected $_full_path = __FILE__;
     private $_postid;
+    private $_webhook_error = '';
     public const COINSNAP_WEBHOOK_EVENTS = ['New','Expired','Settled','Processing','Invalid'];
     public const BTCPAY_WEBHOOK_EVENTS = ['InvoiceCreated','InvoiceExpired','InvoiceSettled','InvoiceProcessing','InvoiceInvalid'];
 
@@ -74,7 +75,7 @@ class CoinsnapCf7 {
             $notice->addNotice( 'success', __( 'Successfully registered a new webhook on BTCPay Server.', 'coinsnap-for-contact-form-7' ) );
         }
         else {
-            $notice->addNotice( 'error', __( 'Could not register a new webhook on the store.', 'coinsnap-for-contact-form-7' ) );
+            $notice->addNotice( 'error', __( 'Could not register a new webhook on the store.', 'coinsnap-for-contact-form-7' ) . ' ' . $this->webhook_error_text() );
         }
         wp_safe_redirect( $CoinsnapBTCPaySettingsUrl );
         exit();
@@ -174,10 +175,12 @@ class CoinsnapCf7 {
 
                 $webhook = $this->registerWebhook( $this->getApiUrl(), $this->getApiKey(), $this->getStoreId());
                 $response['result'] = (bool)$webhook;
-                $response['message'] = $webhook ? $_message_connected.' ('.$connectionData.')' : $_message_disconnected.' (Webhook)';
+                // The script prints the message as HTML, so the API's reason is escaped here.
+                $response['message'] = $webhook ? $_message_connected.' ('.$connectionData.')' : $_message_disconnected.' (Webhook) '.esc_html( $this->webhook_error_text() );
             }
             catch (\Throwable $e) {
-                $response['message'] =  __('Contact Form 7: API connection is not established (0+)', 'coinsnap-for-contact-form-7');
+                CoinsnapCf7_Security::log( 'info', 'connection check failed (' . (int) $e->getCode() . ')', '', 'settings' );
+                $response['message'] =  __('Contact Form 7: API connection is not established (0+)', 'coinsnap-for-contact-form-7') . ( (int) $e->getCode() > 0 ? ' (status ' . (int) $e->getCode() . ')' : '' );
             }
 
             $this->sendJsonResponse($response);
@@ -438,9 +441,22 @@ class CoinsnapCf7 {
             $text = $data['message'];
         } elseif ( is_array( $data ) && isset( $data[0]['message'] ) && is_string( $data[0]['message'] ) ) {
             $text = $data[0]['message'];
+        } elseif ( is_array( $data ) && isset( $data['errors'][0]['message'] ) && is_string( $data['errors'][0]['message'] ) ) {
+            $text = $data['errors'][0]['message'];
         }
         $text = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $text ) ) );
         return strlen( $text ) > 300 ? substr( $text, 0, 297 ) . '...' : $text;
+    }
+
+    /** One line of plain text, at most 200 characters: for the log and wp-admin. */
+    public static function plain_text( string $text ): string {
+        $text = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $text ) ) );
+        return strlen( $text ) > 200 ? substr( $text, 0, 197 ) . '...' : $text;
+    }
+
+    /** Why the last registerWebhook() failed: "(status 400): Webhook URL must be a valid HTTPS URL."; '' when it succeeded. */
+    public function webhook_error_text(): string {
+        return $this->_webhook_error;
     }
 
     private function payment_unavailable_message(): string {
@@ -616,7 +632,7 @@ class CoinsnapCf7 {
             if ($store->getData()['code'] === 200) {                    
                 if ( !$this->webhookExists( $this->getApiUrl(), $this->getApiKey(), $this->getStoreId() )) {
                     if ( !$this->registerWebhook( $this->getApiUrl(), $this->getApiKey(), $this->getStoreId() )) {
-                        $notice->addNotice('failed', __('Contact Form 7: Unable to create webhook on Coinsnap Server', 'coinsnap-for-contact-form-7'));
+                        $notice->addNotice('failed', __('Contact Form 7: Unable to create webhook on Coinsnap Server', 'coinsnap-for-contact-form-7') . ' ' . $this->webhook_error_text());
                     }
                     else {
                         $notice->addNotice('success',__('Contact Form 7: Successfully registered webhook on Coinsnap Server', 'coinsnap-for-contact-form-7'));
@@ -631,7 +647,8 @@ class CoinsnapCf7 {
             }
         }
         catch (\Throwable $e) {
-            $notice->addNotice('failed', __('Contact Form 7: API connection error (2)', 'coinsnap-for-contact-form-7'));
+            CoinsnapCf7_Security::log( 'info', 'settings check failed (' . (int) $e->getCode() . ')', '', 'settings' );
+            $notice->addNotice('failed', __('Contact Form 7: API connection error (2)', 'coinsnap-for-contact-form-7') . ( (int) $e->getCode() > 0 ? ' (status ' . (int) $e->getCode() . ')' : '' ));
         }
     }
 
@@ -1009,10 +1026,12 @@ class CoinsnapCf7 {
                 catch (\Throwable $e){
                     remove_action( 'http_api_debug', $capture_reply, 10 );
                     $status = (int) $e->getCode();
-                    CoinsnapCf7_Security::log( 'info', 'invoice create failed (' . $status . ')', '', 'payment' );
+                    $api_text = self::api_error_text( $api_reply );
+                    // The reason is for the site owner: the API's message, or for a network error (status 0) what WordPress reported.
+                    $why = ( $status === 0 && !( $e instanceof \Coinsnap\Exception\RequestException ) ) ? self::plain_text( $e->getMessage() ) : $api_text;
+                    CoinsnapCf7_Security::log( 'info', 'invoice create failed (' . $status . ')' . ( $why !== '' ? ': ' . $why : '' ), '', 'payment' );
                     if ( $status === 400 || $status === 422 ) {
                         // Coinsnap refuses e.g. amounts below the dust limit on a store without Lightning: show its reason.
-                        $api_text = self::api_error_text( $api_reply );
                         return $api_text !== ''
                             /* translators: 1: the payment provider's reason, as it sent it */
                             ? sprintf( __( 'The payment provider refused this payment: %1$s', 'coinsnap-for-contact-form-7' ), $api_text )
@@ -1341,7 +1360,17 @@ class CoinsnapCf7 {
         }
 
         // Missing: remove stale webhooks with exactly this form's URL (their secret is unknown), then report missing.
-        foreach ($whClient->getWebhooks( $storeId ) as $webhook) {
+        try {
+            $webhooks = $whClient->getWebhooks( $storeId );
+        }
+        catch (\Coinsnap\Exception\RequestException $e) {
+            // Coinsnap answers the list of a store without webhooks with 400 "No webhooks found.", not with an empty list.
+            if ($this->get_payment_provider() !== 'coinsnap' || (int) $e->getCode() !== 400) {
+                throw $e;
+            }
+            $webhooks = [];
+        }
+        foreach ($webhooks as $webhook) {
             $data = $webhook->getData();
             if (rtrim((string) ($data['url'] ?? ''), '/') === rtrim($ourUrl, '/')) {
                 $whClient->deleteWebhook( $storeId, (string) $data['id'] );
@@ -1356,10 +1385,20 @@ class CoinsnapCf7 {
         if ($form_id < 1) {
             return false;
         }
+        $this->_webhook_error = '';
+        // The library's exception leaves out the API's reply; its error text is read here for the log and wp-admin.
+        $api_reply = '';
+        $capture_reply = static function ( $response, $context, $class, $args, $url ) use ( &$api_reply ) {
+            if ( is_array( $response ) && strpos( (string) $url, '/webhooks' ) !== false ) {
+                $api_reply = (string) wp_remote_retrieve_body( $response );
+            }
+        };
+        add_action( 'http_api_debug', $capture_reply, 10, 5 );
         try {
             $whClient = new Webhook( $apiUrl, (string) $apiKey );
             $webhook_events = ($this->get_payment_provider() === 'btcpay')? self::BTCPAY_WEBHOOK_EVENTS : self::COINSNAP_WEBHOOK_EVENTS;
             $data = $whClient->createWebhook( (string) $storeId, $this->get_webhook_url(), $webhook_events, null )->getData();
+            remove_action( 'http_api_debug', $capture_reply, 10 );
             if (empty($data['id']) || empty($data['secret'])) {
                 CoinsnapCf7_Security::log( 'info', 'webhook register failed' );
                 return false;
@@ -1368,7 +1407,15 @@ class CoinsnapCf7 {
             return true;
         }
         catch (\Throwable $e) {
-            CoinsnapCf7_Security::log( 'info', 'webhook register failed' );
+            remove_action( 'http_api_debug', $capture_reply, 10 );
+            $status = (int) $e->getCode();
+            $why = ( $e instanceof \Coinsnap\Exception\RequestException ) ? self::plain_text( self::api_error_text( $api_reply ) ) : self::plain_text( $e->getMessage() );
+            $this->_webhook_error = $status > 0 ? '(status ' . $status . ')' . ( $why !== '' ? ': ' . $why : '' ) : $why;
+            if ( $status === 403 ) {
+                // Every form with Coinsnap enabled registers its own webhook, and a store allows only a few.
+                $this->_webhook_error .= ' ' . __( 'Each form with Coinsnap enabled uses its own webhook on the store.', 'coinsnap-for-contact-form-7' );
+            }
+            CoinsnapCf7_Security::log( 'info', 'webhook register failed ' . $this->_webhook_error );
         }
         return false;
     }
