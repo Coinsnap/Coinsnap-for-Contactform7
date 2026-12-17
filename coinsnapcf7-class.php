@@ -966,6 +966,7 @@ class CoinsnapCf7 {
                     'page_url'   => (string) $submission->get_meta( 'url' ),
                     'post_id'    => (int) $submission->get_meta( 'container_post_id' ),
                     'version'    => COINSNAPCF7_VERSION,
+                    'wp_version' => get_bloginfo('version'),
                     'language'   => function_exists( 'determine_locale' ) ? determine_locale() : get_locale(),
                 ] );
 
