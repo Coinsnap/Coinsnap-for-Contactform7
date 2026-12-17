@@ -9,7 +9,6 @@
  * Text Domain:     coinsnap-for-contact-form-7
  * Domain Path:     /languages
  * Requires PHP:    7.4
- * Tested up to:    7.0
  * Requires Plugins: contact-form-7
  * Requires at least: 6.2
  * CF7 tested up to: 6.1.6
