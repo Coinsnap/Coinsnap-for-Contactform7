@@ -44,12 +44,12 @@ jQuery(document).ready(function ($) {
 	if (isValidUrl(host)) {
             let data = {
                 'action': 'cf7_btcpay_server_apiurl_handler',
-                'cf7_post': coinsnap_ajax.cf7_post,
+                'cf7_post': coinsnapcf7_ajax.cf7_post,
                 'host': host,
-                'apiNonce': coinsnap_ajax.nonce
+                'apiNonce': coinsnapcf7_ajax.nonce
             };
             
-            $.post(coinsnap_ajax.ajax_url, data, function(response) {
+            $.post(coinsnapcf7_ajax.ajax_url, data, function(response) {
                 if (response.data.url) {
                     window.location = response.data.url;
 		}

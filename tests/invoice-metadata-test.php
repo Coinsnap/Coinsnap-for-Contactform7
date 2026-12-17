@@ -22,6 +22,7 @@ if (!function_exists('str_contains')) { function str_contains($h, $n) { return $
 function get_post_meta($id, $key, $single = false) { return $GLOBALS['t_meta'][$key] ?? ''; }
 function get_bloginfo($k) { return 'Site'; }
 function home_url() { return 'https://shop.test'; }
+function wp_validate_redirect($u, $d = '') { return strpos((string) $u, 'https://shop.test') === 0 ? $u : $d; }
 function get_option($k, $d = false) { return $k === 'admin_email' ? 'admin@shop.test' : $d; }
 function update_option(...$a) { return true; }
 function date_i18n($f) { return '2026-11-19'; }
@@ -134,7 +135,7 @@ foreach (['coinsnap', 'btcpay'] as $provider) {
     $check(($body['buyerEmail'] ?? null) === 'ana@example.com', "$provider: top-level buyerEmail");
     $expected = [
         'orderId' => '42', 'orderNumber' => '42', 'entryId' => '42', 'formId' => '7', 'formTitle' => 'Workshop booking',
-        'itemDesc' => 'Workshop booking', 'platform' => 'contact-form-7', 'pluginVersion' => COINSNAPCF7_VERSION,
+        'itemDesc' => 'Workshop booking', 'platform' => 'contact-form-7', 'pluginVersion' => COINSNAPCF7_VERSION, 'plugin' => 'coinsnap-for-contact-form-7', 'wpVersion' => 'Site',
         'pageUrl' => 'https://shop.test/book/', 'postId' => '12', 'language' => 'de_DE',
         'customerName' => 'Ana Buyer', 'buyerName' => 'Ana Buyer', 'buyerEmail' => 'ana@example.com', 'customerEmail' => 'ana@example.com',
         'buyerPhone' => '+381 11 123', 'buyerMessage' => "Please\nbring coffee",

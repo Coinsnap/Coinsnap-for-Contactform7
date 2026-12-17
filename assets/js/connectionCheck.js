@@ -8,11 +8,11 @@ jQuery(function ($) {
     
     if(connectionCheckElement !== ''){
     
-        let ajaxurl = coinsnap_ajax['ajax_url'];
+        let ajaxurl = coinsnapcf7_ajax['ajax_url'];
         let data = {
             action: 'cf7_coinsnap_connection_handler',
-            cf7_post: coinsnap_ajax['cf7_post'],
-            _wpnonce: coinsnap_ajax['nonce']
+            cf7_post: coinsnapcf7_ajax['cf7_post'],
+            _wpnonce: coinsnapcf7_ajax['nonce']
         };
 
         jQuery.post( ajaxurl, data, function( response ){
