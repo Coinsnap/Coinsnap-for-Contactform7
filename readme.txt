@@ -4,7 +4,7 @@ Tags: bitcoin, lightning, contact form 7, payments, btcpay
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.4
+Stable tag: 1.5.5
 License: GPL2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -211,6 +211,12 @@ Coinsnap charges a 1% transaction fee.
 11. Coinsnap payments table
 
 == Changelog ==
+
+= 1.5.5 :: 2026-12-17 =
+* Fix: With several Coinsnap plugins active on one site, the connection check in the settings could fail.
+* Fix: After payment the customer returns to the page with the form when no Success URL is set.
+* Update: Invoices carry the plugin name and the WordPress version, so payments are easier to match in Coinsnap or BTCPay Server.
+* Fix: Issues reported by the WordPress Plugin Check are resolved.
 
 = 1.5.4 :: 2026-12-01 =
 * A form entry is now marked as paid only after Coinsnap or BTCPay Server confirms the invoice the plugin created for that entry, with the expected amount and currency, and only once.
