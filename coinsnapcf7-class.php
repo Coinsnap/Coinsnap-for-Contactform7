@@ -194,9 +194,9 @@ class CoinsnapCf7 {
     
     public function enqueueAdminScripts( $hook ) {
 	// Register the CSS file
-	wp_register_style( 'coinsnap-admin-styles', plugins_url('assets/css/coinsnapcf7-backend-style.css', __FILE__ ), array(), COINSNAPCF7_VERSION );
+	wp_register_style( 'coinsnapcf7-admin-styles', plugins_url('assets/css/coinsnapcf7-backend-style.css', __FILE__ ), array(), COINSNAPCF7_VERSION );
 	// Enqueue the CSS file
-	wp_enqueue_style( 'coinsnap-admin-styles' );
+	wp_enqueue_style( 'coinsnapcf7-admin-styles' );
         //  Enqueue admin fileds handler script
         
         // The scripts and their nonce only on a form's editor, for users who may edit that form.
@@ -204,9 +204,9 @@ class CoinsnapCf7 {
         if('wpcf7' !== filter_input(INPUT_GET,'page',FILTER_SANITIZE_FULL_SPECIAL_CHARS) || !$this->canEditForm( $post_id )){
             return;
         }
-        wp_enqueue_script('coinsnap-admin-fields',plugins_url('assets/js/adminFields.js', __FILE__ ),[ 'jquery' ],COINSNAPCF7_VERSION,true);
-        wp_enqueue_script('coinsnap-connection-check',plugin_dir_url( __FILE__ ) . 'assets/js/connectionCheck.js',[ 'jquery' ],COINSNAPCF7_VERSION,true);
-        wp_localize_script('coinsnap-connection-check', 'coinsnap_ajax', array(
+        wp_enqueue_script('coinsnapcf7-admin-fields',plugins_url('assets/js/adminFields.js', __FILE__ ),[ 'jquery' ],COINSNAPCF7_VERSION,true);
+        wp_enqueue_script('coinsnapcf7-connection-check',plugin_dir_url( __FILE__ ) . 'assets/js/connectionCheck.js',[ 'jquery' ],COINSNAPCF7_VERSION,true);
+        wp_localize_script('coinsnapcf7-connection-check', 'coinsnapcf7_ajax', array(
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce'  => wp_create_nonce( 'coinsnap-ajax-nonce' ),
             'cf7_post' => $post_id
