@@ -22,6 +22,7 @@ if (!function_exists('str_contains')) { function str_contains($h, $n) { return $
 function get_post_meta($id, $key, $single = false) { return $GLOBALS['t_meta'][$key] ?? ''; }
 function get_bloginfo($k) { return 'Site'; }
 function home_url() { return 'https://shop.test'; }
+function wp_validate_redirect($u, $d = '') { return strpos((string) $u, 'https://shop.test') === 0 ? $u : $d; }
 function get_option($k, $d = false) { return $k === 'admin_email' ? 'admin@shop.test' : $d; }
 function update_option(...$a) { return true; }
 function date_i18n($f) { return '2026-11-19'; }

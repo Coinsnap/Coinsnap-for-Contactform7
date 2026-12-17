@@ -948,6 +948,11 @@ class CoinsnapCf7 {
                 }
 
                 $return_url = get_post_meta( $post_id, "_cf7_coinsnap_s_url", true );
+                // No Success URL saved: return to the page the form was sent from, so the redirect after payment has a target.
+                if ( empty( $return_url ) ) {
+                    $form_page = (string) $submission->get_meta( 'url' );
+                    $return_url = wp_validate_redirect( $form_page, home_url( '/' ) );
+                }
                 
 		
                 // orderId / orderNumber stay the entry ID: the webhook matches the invoice to the entry by it.
